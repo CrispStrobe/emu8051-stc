@@ -91,7 +91,7 @@ int main(void)
     assert(stc.vcc == saved_vcc); /* invalid public setters preserve validity */
 
     uint32_t size = emu_checkpoint_codec_size();
-    assert(size == 443561 && EMU_CHECKPOINT_BUILD_ID == 0x80510103u);
+    assert(size == 443578 && EMU_CHECKPOINT_BUILD_ID == 0x80510104u);
     uint8_t *blob = malloc(size);
     assert(blob && size > 393216);
     assert(emu_checkpoint_encode(&cpu, &stc, &dbg, initialized, blob, size) == 0);

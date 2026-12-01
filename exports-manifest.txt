@@ -39,6 +39,8 @@ _emu_dbg_set_bp_yield
 _emu_dbg_set_bw_ms_addr
 _emu_dbg_set_on_halt
 _emu_dbg_set_task
+_emu_dbg_set_task_space
+_emu_dbg_set_bw_ms_space
 _emu_dbg_sp
 _emu_dbg_state
 _emu_dbg_step

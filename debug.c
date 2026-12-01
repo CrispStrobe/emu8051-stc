@@ -54,6 +54,8 @@ void dbg_halt(struct dbg_target *t)
     if (t->on_halt) t->on_halt(&r, t->on_halt_data);
 }
 
+static uint16_t read_sym16(struct dbg_target *t, uint8_t space, uint16_t addr);
+
 int dbg_step(struct dbg_target *t, enum dbg_step_kind kind, int count)
 {
     if (count < 1) count = 1;
@@ -66,8 +68,7 @@ int dbg_step(struct dbg_target *t, enum dbg_step_kind kind, int count)
         for (int i = 0; i < t->syms.n_tasks && i < 8; i++) {
             uint16_t addr = t->syms.tasks[i].state_addr;
             if (addr == 0) { t->step_task_state[i] = 0; continue; }
-            t->step_task_state[i] = (addr < 128) ? t->cpu->mLowerData[addr] :
-                                    (t->cpu->mUpperData ? t->cpu->mUpperData[addr - 128] : 0);
+            t->step_task_state[i] = (uint8_t)read_sym16(t, t->syms.tasks[i].state_space, addr);
         }
     }
 
@@ -127,6 +128,26 @@ const struct dbg_halt_reason *dbg_get_last_halt(struct dbg_target *t)
 /* ================================================================== *
  * Tick — the main loop calls this while DBG_RUNNING                   *
  * ================================================================== */
+
+static uint16_t read_iram16(struct em8051 *cpu, uint16_t addr);
+
+/* A scheduler symbol's space: CODE (0, never valid for a variable) is the
+ * default of a symbol set without one, and means IRAM. */
+static enum dbg_space sym_space(uint8_t space)
+{
+    return (space == SPACE_CODE || space > SPACE_BIT) ? SPACE_IRAM : (enum dbg_space)space;
+}
+
+/* Read a little-endian 16-bit scheduler variable (SDCC and ACK both store
+ * ints low byte first) from its space. */
+static uint16_t read_sym16(struct dbg_target *t, uint8_t space, uint16_t addr)
+{
+    enum dbg_space s = sym_space(space);
+    uint8_t b[2] = {0, 0};
+    if (s == SPACE_IRAM) return read_iram16(t->cpu, addr);
+    dbg_read_mem(t, s, addr, b, 2);
+    return b[0] | (b[1] << 8);
+}
 
 /* Read a 16-bit value from IRAM (little-endian, as SDCC stores ints) */
 static uint16_t read_iram16(struct em8051 *cpu, uint16_t addr)
@@ -271,8 +292,7 @@ bool dbg_tick(struct dbg_target *t)
                 for (int ti = 0; ti < t->syms.n_tasks && ti < 8; ti++) {
                     uint16_t addr = t->syms.tasks[ti].state_addr;
                     if (addr == 0) continue;
-                    uint8_t cur = (addr < 128) ? t->cpu->mLowerData[addr] :
-                                  (t->cpu->mUpperData ? t->cpu->mUpperData[addr - 128] : 0);
+                    uint8_t cur = (uint8_t)read_sym16(t, t->syms.tasks[ti].state_space, addr);
                     if (cur != t->step_task_state[ti]) {
                         t->step_task_state[ti] = cur;
                         step_done = true;
@@ -493,13 +513,14 @@ uint8_t  dbg_get_rn(struct dbg_target *t, int n) {
 uint16_t dbg_get_bw_ms(struct dbg_target *t)
 {
     if (t->syms.bw_ms_addr == 0) return 0;
-    return read_iram16(t->cpu, t->syms.bw_ms_addr);
+    return read_sym16(t, t->syms.bw_ms_space, t->syms.bw_ms_addr);
 }
 
 uint16_t dbg_get_task_state(struct dbg_target *t, int task_idx)
 {
     if (task_idx < 0 || task_idx >= t->syms.n_tasks) return 0xFFFF;
-    return read_iram16(t->cpu, t->syms.tasks[task_idx].state_addr);
+    return read_sym16(t, t->syms.tasks[task_idx].state_space,
+                      t->syms.tasks[task_idx].state_addr);
 }
 
 uint16_t dbg_get_task_until(struct dbg_target *t, int task_idx)
@@ -507,7 +528,7 @@ uint16_t dbg_get_task_until(struct dbg_target *t, int task_idx)
     if (task_idx < 0 || task_idx >= t->syms.n_tasks) return 0;
     uint16_t addr = t->syms.tasks[task_idx].until_addr;
     if (addr == 0) return 0;
-    return read_iram16(t->cpu, addr);
+    return read_sym16(t, t->syms.tasks[task_idx].until_space, addr);
 }
 
 void dbg_set_symbols(struct dbg_target *t, struct dbg_symbols *syms)

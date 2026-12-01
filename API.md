@@ -18,8 +18,8 @@ using `Module.cwrap()` or `Module.ccall()`.
 | `emu_capabilities()` | `() → string` | JSON capabilities per DEBUG-CONTROL-MODEL.md §7. |
 | `emu_version()` | `() → string` | Returns `"emu8051-stc 1.0.0"`. |
 | `emu_checkpoint_version()` | `() → u32` | Checkpoint wire-format major (`1`). |
-| `emu_checkpoint_build_id()` | `() → u32` | Deterministic codec/layout fingerprint (`0x80510103`); changes whenever v1 interpretation or completeness changes. This revision adds STC15 Timer 0's hidden reload and counter shadow. `0x80510102` introduced the UART1 receive FIFO; `0x80510101` predates it. |
-| `emu_checkpoint_size()` | `() → u32` | Exact caller-buffer size for checkpoint v1: `443561` bytes with build ID `0x80510103`. Always query this function before allocating. |
+| `emu_checkpoint_build_id()` | `() → u32` | Deterministic codec/layout fingerprint (`0x80510104`); changes whenever v1 interpretation or completeness changes. This revision adds the memory space of each scheduler symbol (`bw_ms`, task state/until). `0x80510103` added STC15 Timer 0's hidden reload and counter shadow. `0x80510102` introduced the UART1 receive FIFO; `0x80510101` predates it. |
+| `emu_checkpoint_size()` | `() → u32` | Exact caller-buffer size for checkpoint v1: `443578` bytes with build ID `0x80510104`. Always query this function before allocating. |
 | `emu_checkpoint_save(dst, len)` | `(ptr, u32) → int` | Saves complete rewind-visible state into an exact-size caller buffer. |
 | `emu_checkpoint_restore(src, len)` | `(ptr, u32) → int` | Fully validates before atomically replacing live state; external callbacks remain bound. |
 
@@ -272,8 +272,10 @@ in `core.c` to call back — a larger change than this interface.
 | `emu_dbg_bw_ms()` | `() → i32` | Read `bw_ms` (millisecond tick counter). |
 | `emu_dbg_task_state(idx)` | `(i32) → i32` | Read task state (yield position). |
 | `emu_dbg_task_until(idx)` | `(i32) → i32` | Read task wait deadline. |
-| `emu_dbg_set_bw_ms_addr(addr)` | `(i32) → void` | Set IRAM address of `bw_ms`. |
-| `emu_dbg_set_task(idx,state_addr,until_addr)` | `(i32,i32,i32) → void` | Set task IRAM addresses. |
+| `emu_dbg_set_bw_ms_addr(addr)` | `(i32) → void` | Set the address of `bw_ms` (IRAM unless `emu_dbg_set_bw_ms_space` says otherwise). |
+| `emu_dbg_set_bw_ms_space(space)` | `(i32) → void` | Its space (`1` IRAM, `3` XRAM): spec 004's `space`. An SDCC build keeps the scheduler in IRAM, an ACK build in XRAM. |
+| `emu_dbg_set_task(idx,state_addr,until_addr)` | `(i32,i32,i32) → void` | Set task addresses (IRAM unless set otherwise). |
+| `emu_dbg_set_task_space(idx,state_space,until_space)` | `(i32,i32,i32) → void` | Their spaces; call after `emu_dbg_set_task`. `load-symbols.mjs` sets all spaces from the symbol file. |
 
 ## Profiling
 

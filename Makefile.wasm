@@ -77,6 +77,8 @@ EXPORTS := \
 	_emu_dbg_task_until \
 	_emu_dbg_set_bw_ms_addr \
 	_emu_dbg_set_task \
+	_emu_dbg_set_task_space \
+	_emu_dbg_set_bw_ms_space \
 	_emu_dbg_set_on_halt \
 	_emu_dbg_halt_cause \
 	_emu_dbg_halt_bp \

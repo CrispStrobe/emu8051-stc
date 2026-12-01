@@ -1,6 +1,6 @@
-// Explicit layout derived from checkpoint.c's 0x80510103 codec, not C offsetof.
+// Explicit layout derived from checkpoint.c's 0x80510104 codec, not C offsetof.
 import assert from 'node:assert/strict';
-export const identity = Object.freeze({ schema: 1, build: 0x80510103 });
+export const identity = Object.freeze({ schema: 1, build: 0x80510104 });
 let cursor = 20;
 const offsets = {};
 const field = (name, width) => { offsets[name] = cursor; cursor += width; };
@@ -21,7 +21,7 @@ field('quantum', 8); field('shadows', 18);
 field('rxFifo', 64); field('rxHead', 1); field('rxLen', 1); field('rxNextClock', 8);
 field('timer0Reload', 2); field('timer0Counter', 2);
 field('dbgState', 1); field('nextBp', 4); field('bps', 32 * 14);
-field('bwMs', 2); field('taskCount', 1); field('tasks', 32);
+field('bwMs', 2); field('taskCount', 1); field('tasks', 48); field('bwMsSpace', 1);
 field('stepKind', 1); field('stepCount', 4); field('stepSp', 1);
 field('haltCause', 1); field('haltPc', 2); field('haltBp', 4); field('haltTime', 8);
 field('isWatch', 1); field('watchSpace', 1); field('watchAddr', 2); field('watchValues', 2);

@@ -16,12 +16,22 @@ export function loadSymbols(Module, json) {
   const setBpYield = Module.cwrap('emu_dbg_set_bp_yield', 'number',
     ['number', 'number', 'number']);
 
+  // spec 004 "space": the scheduler is in IRAM on an SDCC build, in XRAM
+  // on an ACK build. Older modules lack the setters and read IRAM only.
+  const SPACES = { iram: 1, sfr: 2, xram: 3 };
+  const space = s => SPACES[(s && s.space) || 'iram'] ?? 1;
+  const setBwMsSpace = Module._emu_dbg_set_bw_ms_space
+    ? Module.cwrap('emu_dbg_set_bw_ms_space', null, ['number']) : null;
+  const setTaskSpace = Module._emu_dbg_set_task_space
+    ? Module.cwrap('emu_dbg_set_task_space', null, ['number', 'number', 'number']) : null;
+
   const sched = json.scheduler;
   if (!sched) return { tasks: 0, yields: 0 };
 
   // Set bw_ms address
   if (sched.bw_ms) {
     setBwMs(sched.bw_ms.addr);
+    if (setBwMsSpace) setBwMsSpace(space(sched.bw_ms));
   }
 
   // Set task addresses
@@ -32,6 +42,7 @@ export function loadSymbols(Module, json) {
       const stateAddr = task.state ? task.state.addr : 0;
       const untilAddr = task.until ? task.until.addr : 0;
       setTask(i, stateAddr, untilAddr);
+      if (setTaskSpace) setTaskSpace(i, space(task.state), space(task.until));
 
       // Register yield breakpoints if requested
       if (task.yields) {

@@ -613,6 +613,13 @@ void emu_dbg_set_bw_ms_addr(uint16_t addr) {
     dbg.syms.bw_ms_addr = addr;
 }
 
+/* The space bw_ms lives in (enum dbg_space: 1 IRAM, 3 XRAM). Unset, IRAM:
+ * an SDCC build keeps the scheduler there, an ACK build in XRAM. */
+EMSCRIPTEN_KEEPALIVE
+void emu_dbg_set_bw_ms_space(int space) {
+    dbg.syms.bw_ms_space = (uint8_t)space;
+}
+
 static struct dbg_task_pos wasm_tasks[8];
 
 /* Versioned fixed-endian checkpoint ABI. The build id fingerprints the
@@ -644,6 +651,15 @@ void emu_dbg_set_task(int idx, uint16_t state_addr, uint16_t until_addr) {
     wasm_tasks[idx].until_addr = until_addr;
     dbg.syms.tasks = wasm_tasks;
     if (idx >= dbg.syms.n_tasks) dbg.syms.n_tasks = idx + 1;
+}
+
+/* The spaces of task idx's state and until variables (enum dbg_space);
+ * call after emu_dbg_set_task. Unset, IRAM. */
+EMSCRIPTEN_KEEPALIVE
+void emu_dbg_set_task_space(int idx, int state_space, int until_space) {
+    if (idx < 0 || idx >= 8) return;
+    wasm_tasks[idx].state_space = (uint8_t)state_space;
+    wasm_tasks[idx].until_space = (uint8_t)until_space;
 }
 
 /* Halt callback */

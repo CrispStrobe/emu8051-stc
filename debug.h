@@ -51,13 +51,21 @@ struct dbg_breakpoint {
 /* Level 1 task position (§2) */
 struct dbg_task_pos {
     const char *name;            /* task name from symbol table */
-    uint16_t state_addr;         /* IRAM address of <task>_state */
-    uint16_t until_addr;         /* IRAM address of <task>_until (0 if none) */
+    uint16_t state_addr;         /* address of <task>_state */
+    uint16_t until_addr;         /* address of <task>_until (0 if none) */
+    uint8_t state_space;         /* enum dbg_space of each; SPACE_IRAM (the
+                                    zero-initialised default is SPACE_CODE, so
+                                    dbg_space_or_iram() maps it to IRAM) */
+    uint8_t until_space;
 };
 
 /* Symbol table input (§2) — provided by stc-compiler / sb3-creator */
 struct dbg_symbols {
-    uint16_t bw_ms_addr;         /* IRAM address of bw_ms */
+    uint16_t bw_ms_addr;         /* address of bw_ms */
+    uint8_t bw_ms_space;         /* enum dbg_space; code (0) means IRAM, as
+                                    before spaces were recorded: an SDCC build
+                                    keeps the scheduler in IRAM, an ACK build
+                                    in XRAM (spec 004 "space") */
     struct dbg_task_pos *tasks;
     int n_tasks;
 };

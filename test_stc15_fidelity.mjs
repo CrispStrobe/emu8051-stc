@@ -44,8 +44,8 @@ function afterClocks(current, reload, clocks) {
 }
 
 equal(wrap('emu_checkpoint_version')(), 1, 'checkpoint major version');
-equal(wrap('emu_checkpoint_build_id')() >>> 0, 0x80510103, 'checkpoint layout fingerprint');
-equal(size, 443561, 'exact checkpoint size includes the two hidden timer fields');
+equal(wrap('emu_checkpoint_build_id')() >>> 0, 0x80510104, 'checkpoint layout fingerprint');
+equal(size, 443578, 'exact checkpoint size includes the hidden timer fields and symbol spaces');
 
 for (const part of [1, 3]) {
     init(1);
