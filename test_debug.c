@@ -278,6 +278,45 @@ static void test_level1_position(void) {
     teardown();
 }
 
+/* Level 1 position from XRAM: an ACK build keeps the scheduler there
+ * (spec 004 "space": "xram"). Same values in IRAM must not be read. */
+static void test_level1_position_xram(void) {
+    printf("--- test_level1_position_xram ---\n");
+    setup();
+
+    struct dbg_task_pos tasks[1] = {
+        { .name = "bw_task0", .state_addr = 0x0120, .until_addr = 0x0122,
+          .state_space = SPACE_XRAM, .until_space = SPACE_XRAM },
+    };
+    struct dbg_symbols syms = {
+        .bw_ms_addr = 0x0110, .bw_ms_space = SPACE_XRAM,
+        .tasks = tasks, .n_tasks = 1,
+    };
+    dbg_set_symbols(&dbg, &syms);
+
+    uint8_t ms[2] = {0x34, 0x12}, st[2] = {0x05, 0x00}, un[2] = {0x10, 0x27};
+    dbg_write_mem(&dbg, SPACE_XRAM, 0x0110, ms, 2);
+    dbg_write_mem(&dbg, SPACE_XRAM, 0x0120, st, 2);
+    dbg_write_mem(&dbg, SPACE_XRAM, 0x0122, un, 2);
+    cpu.mLowerData[0x10] = 0x99; /* IRAM at the low byte of 0x0110: not read */
+
+    CHECK(dbg_get_bw_ms(&dbg) == 0x1234, "Level 1 xram: bw_ms = 0x1234");
+    CHECK(dbg_get_task_state(&dbg, 0) == 5, "Level 1 xram: task0_state = 5");
+    CHECK(dbg_get_task_until(&dbg, 0) == 10000, "Level 1 xram: task0_until = 10000");
+
+    /* STEP_BLOCK watches the state byte in its own space */
+    cpu.mCodeMem[0] = 0x00;   /* NOP loop */
+    dbg_step(&dbg, STEP_BLOCK, 1);
+    for (int i = 0; i < 5; i++) dbg_tick(&dbg);
+    CHECK(dbg_get_state(&dbg) == DBG_RUNNING, "Level 1 xram: block step waits for the state");
+    st[0] = 6;
+    dbg_write_mem(&dbg, SPACE_XRAM, 0x0120, st, 2);
+    for (int i = 0; i < 5; i++) dbg_tick(&dbg);
+    CHECK(dbg_get_state(&dbg) == DBG_HALTED, "Level 1 xram: block step halts when it changes");
+
+    teardown();
+}
+
 /* ================================================================== */
 /* Test: time tracking                                                 */
 /* ================================================================== */
@@ -552,6 +591,7 @@ int main(void) {
     test_halt_reason_not_a_watch();
     test_step_over_nested();
     test_level1_position();
+    test_level1_position_xram();
     test_time();
 
     printf("\n%d passed, %d failed\n", pass_count, fail_count);

@@ -17,7 +17,8 @@ _Static_assert(sizeof(double) == 8, "checkpoint v1 requires IEEE-width double");
  * storage from allocated zeroes. JS-owned future-input queues are external;
  * already accepted UART/input latches live in SFR/serial/port_ext state here,
  * and so do bytes queued in the UART1 receive FIFO. Layout 0x80510103
- * also includes STC15 Timer 0's hidden reload latch and counter shadow.
+ * also includes STC15 Timer 0's hidden reload latch and counter shadow;
+ * 0x80510104 the memory space of each scheduler symbol.
  */
 #define MAGIC 0x31435045u /* "EPC1" in little endian */
 #define HEADER_SIZE 20u
@@ -288,7 +289,10 @@ static void write_dbg(struct writer *w, const struct dbg_target *d) {
         i < d->syms.n_tasks ? &d->syms.tasks[i] : NULL;
     wu16(w, t ? t->state_addr : 0);
     wu16(w, t ? t->until_addr : 0);
+    wu8(w, t ? t->state_space : 0);
+    wu8(w, t ? t->until_space : 0);
   }
+  wu8(w, d->syms.bw_ms_space);
   wu8(w, d->step_kind);
   wu32(w, d->step_count);
   wu8(w, d->step_entry_sp);
@@ -345,7 +349,10 @@ static int read_dbg(struct reader *r, struct dbg_target *d,
     tasks[i].name = NULL;
     tasks[i].state_addr = ru16(r);
     tasks[i].until_addr = ru16(r);
+    tasks[i].state_space = ru8(r);
+    tasks[i].until_space = ru8(r);
   }
+  d->syms.bw_ms_space = ru8(r);
   d->step_kind = ru8(r);
   raw = ru32(r);
   if (raw > INT_MAX)
